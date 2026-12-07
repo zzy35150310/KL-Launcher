@@ -4,6 +4,14 @@
 
 > 非官方项目，与 Mojang / Microsoft 无关联。不修改官方 APK、不绕过正版验证；应用本身不托管任何游戏安装包，下载入口指向 MCAPKS 收录的第三方网盘。
 
+## 下载安装
+
+**[最新版 KL-Launcher-v1.0.0.apk](https://github.com/zzy35150310/KL-Launcher/releases/latest)**（约 11.9 MB，debug 签名）
+
+仓库里不放 APK（`.gitignore` 排除了构建产物），安装包都在 [Releases](https://github.com/zzy35150310/KL-Launcher/releases)。
+
+装之前：Android 8.0 及以上；如果手机已有旧版，签名相同可直接覆盖。
+
 ![首页](docs/screenshots/01-home.png)
 
 ## 功能
