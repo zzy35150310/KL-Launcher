@@ -2,7 +2,7 @@
 
 面向 Android 的《Minecraft》基岩版第三方启动器：检测与启动游戏、抓取苦力怕论坛与 MCPEDL 国际资源、下载导入附加包、正版来源判定与服务器直连。
 
-> 非官方项目，与 Mojang / Microsoft 无关联。不提供游戏本体、不修改官方 APK、不绕过正版验证。
+> 非官方项目，与 Mojang / Microsoft 无关联。不修改官方 APK、不绕过正版验证；应用本身不托管任何游戏安装包，下载入口指向 MCAPKS 收录的第三方网盘。
 
 ![首页](docs/screenshots/01-home.png)
 
@@ -20,7 +20,8 @@
 | 下载 | OkHttp + HTTP Range 断点续传，前台服务 `dataSync` 通知进度 | 支持暂停 / 继续 / 重试 / 取消，进程被杀后重开会自动接回未完成任务，完成后一键导入 |
 | 正版中心 | 识别国际版 / 网易中国版与实际安装渠道；一键在本机应用商店搜索、打开网易与国际官网；8 个正版服务器（Hypixel / The Hive / CubeCraft / Galaxite / NetherGames / Mineville / Lifeboat / Zeqa）支持「连接」直连与复制；可粘贴 `play.xxx.net:19132` 或 `minecraft://connect?serverUrl=…` 让游戏直接连 | 直连走 `minecraft://` 深链，游戏不支持时自动复制地址兜底；国内用不了 Google Play，所以不跳 Play |
 | 安装本地包 | 选自己手上的 `.apk`，读取包名/版本并判定「基岩版国际安装包 / 网易中国版 / 其他应用」，确认后交给系统安装器 | 启动器不提供任何游戏下载源、不改包、不代签名；装完回正版中心点「重新检测」即可启动 |
-| 界面 | 强制横屏，左侧 `NavigationRail`，首页与正版中心双栏 | Jetpack Compose + Material 3，苦力怕配色 |
+| 版本下载 | 读 MCAPKS 开放接口（`get-vslist.php` / `get-download.php`），按本机 ABI 自动匹配 `v8a` / `v7a`，列出该版本对应架构的网盘地址，123 云盘排首位并标注「免登录可下」 | 站点只提供网盘分享页、没有 APK 直链；实测夸克要扫码、UC 要客户端、迅雷与百度要登录 |
+| 界面 | 横屏优先、跟随传感器（`sensor`）：横屏走左侧 `NavigationRail`，竖屏自动切成底部 `NavigationBar` | Jetpack Compose + Material 3，苦力怕配色 |
 
 ## 截图
 
