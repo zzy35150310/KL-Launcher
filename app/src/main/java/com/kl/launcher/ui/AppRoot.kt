@@ -54,6 +54,7 @@ import com.kl.launcher.ui.screens.ProScreen
 import com.kl.launcher.ui.screens.ResourceDetailScreen
 import com.kl.launcher.ui.screens.SettingsScreen
 import com.kl.launcher.ui.screens.ThreadDetailScreen
+import com.kl.launcher.ui.screens.VersionDownloadScreen
 import com.kl.launcher.ui.screens.VersionsScreen
 import com.kl.launcher.ui.screens.WebViewScreen
 import com.kl.launcher.ui.theme.CreeperGreen
@@ -167,6 +168,13 @@ fun AppRoot(container: AppContainer) {
                                     else nav.navigate(target)
                                 },
                                 bottomPadding = 0.dp
+                            )
+                        }
+                        composable("versionDownload") { entry ->
+                            VersionDownloadScreen(
+                                container = container,
+                                onBack = { nav.popBackStack() },
+                                onOpenWeb = { nav.navigate("web/${Uri.encode(it)}") }
                             )
                         }
                         composable("versions") {

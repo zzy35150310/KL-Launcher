@@ -297,8 +297,8 @@ private fun QuickGrid(downloadCount: Int, onNavigate: (String) -> Unit) {
     }
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickTile("游戏下载", "基岩版安装包 · MCAPKS", Icons.Filled.ShoppingCart, Color(0xFFFFB74D), Modifier.weight(1f)) {
-            onNavigate("web/" + android.net.Uri.encode("https://mcapks.net/"))
+        QuickTile("游戏下载", "自动选机型 · MCAPKS", Icons.Filled.ShoppingCart, Color(0xFFFFB74D), Modifier.weight(1f)) {
+            onNavigate("versionDownload")
         }
         QuickTile("设置中心", "主题 / 下载 / 存储", Icons.Filled.Settings, TextSecondary, Modifier.weight(1f)) { onNavigate("settings") }
     }
