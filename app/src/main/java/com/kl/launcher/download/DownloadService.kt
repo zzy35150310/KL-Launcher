@@ -83,7 +83,8 @@ class DownloadService : Service() {
             }
             ACTION_RETRY -> if (id > 0) scope.launch {
                 val task = dao.byId(id) ?: return@launch
-                dao.update(task.copy(bytes = 0, totalBytes = 0, error = null, status = DownloadStatus.QUEUED))
+                // 保留已下字节：文件长度才是续传依据，清零会让进度条跳回 0
+                dao.update(task.copy(error = null, status = DownloadStatus.QUEUED))
                 launchTask(id)
             }
             ACTION_PAUSE -> if (id > 0) scope.launch {
@@ -100,9 +101,14 @@ class DownloadService : Service() {
                 refreshNotification()
             }
             null -> scope.launch {
-                dao.activeTasks()
+                val tasks = dao.activeTasks()
                     .filter { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.RUNNING }
-                    .forEach { launchTask(it.id) }
+                if (tasks.isEmpty()) {
+                    // 只是被叫起来干活，没有任务就撤，别挂一个空通知
+                    stopSelf()
+                    return@launch
+                }
+                tasks.forEach { launchTask(it.id) }
             }
         }
         return START_NOT_STICKY

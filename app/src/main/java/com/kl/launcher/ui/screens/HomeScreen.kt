@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
@@ -281,16 +282,20 @@ private fun HeroCard(
 private fun QuickGrid(downloadCount: Int, onNavigate: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         QuickTile("苦力怕论坛", "公开内容 · 一键取资源", Icons.Filled.List, CreeperGreen, Modifier.weight(1f)) { onNavigate("forum") }
+        QuickTile("国际资源", "MCPEDL · 直链直出", Icons.Filled.Place, Color(0xFF64B5F6), Modifier.weight(1f)) { onNavigate("intl") }
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         QuickTile("模组中心", "导入 / 安装资源", Icons.Filled.Star, Diamond, Modifier.weight(1f)) { onNavigate("mods") }
+        QuickTile("下载管理", if (downloadCount > 0) "$downloadCount 个任务进行中" else "断点续传 / 粘贴链接", Icons.Filled.KeyboardArrowDown, Gold, Modifier.weight(1f)) { onNavigate("downloads") }
     }
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickTile("下载管理", if (downloadCount > 0) "$downloadCount 个任务进行中" else "断点续传", Icons.Filled.KeyboardArrowDown, Gold, Modifier.weight(1f)) { onNavigate("downloads") }
         QuickTile("我的收藏", "帖子与资源", Icons.Filled.Favorite, Color(0xFFE57373), Modifier.weight(1f)) { onNavigate("favorites") }
+        QuickTile("正版中心", "来源判定 · 服务器直连", Icons.Filled.CheckCircle, Color(0xFF9CCC65), Modifier.weight(1f)) { onNavigate("pro") }
     }
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        QuickTile("正版中心", "来源判定 · 正版服务器", Icons.Filled.CheckCircle, Color(0xFF9CCC65), Modifier.weight(1f)) { onNavigate("pro") }
         QuickTile("设置中心", "主题 / 下载 / 存储", Icons.Filled.Settings, TextSecondary, Modifier.weight(1f)) { onNavigate("settings") }
     }
 }

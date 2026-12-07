@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,10 +59,14 @@ import com.kl.launcher.ui.theme.TextSecondary
 private data class OfficialServer(val name: String, val address: String, val note: String)
 
 private val OFFICIAL_SERVERS = listOf(
-    OfficialServer("Hypixel", "play.hypixel.net", "全球最大基岩版小游戏服，需正版微软账号"),
+    OfficialServer("Hypixel", "play.hypixel.net", "SMP / 小游戏，需正版微软账号"),
     OfficialServer("The Hive", "play.hivebedrock.network", "小游戏合集，需正版微软账号"),
     OfficialServer("CubeCraft", "play.cubecraft.net", "小游戏与生存，需正版微软账号"),
-    OfficialServer("Galaxite", "play.galaxite.net", "竞技小游戏，需正版微软账号")
+    OfficialServer("Galaxite", "play.galaxite.net", "竞技小游戏，需正版微软账号"),
+    OfficialServer("NetherGames", "play.nethergames.org", "空岛 / 床战 / 小游戏"),
+    OfficialServer("Mineville", "play.mineville.org", "生存与小游戏"),
+    OfficialServer("Lifeboat", "play.lbsg.net", "老牌小游戏服"),
+    OfficialServer("Zeqa", "play.zeqa.net", "1v1 竞技 / 练习")
 )
 
 /** 正版中心：来源判定 + 官方渠道跳转 + 正版服务器列表 */
@@ -105,10 +110,11 @@ fun ProScreen(
                     }
                     Column(Modifier.weight(0.48f)) {
                         Spacer(Modifier.height(8.dp))
-                        SectionHeader("正版服务器", "复制地址，进游戏「服务器」里粘贴")
-                        ServerCards(clipboard) { message = "已复制 $it" }
+                        SectionHeader("正版服务器", "点「连接」直接交给游戏，打不开就复制地址")
+                        QuickConnectCard(container, clipboard) { message = it }
+                        ServerCards(clipboard, container) { message = it }
                         Spacer(Modifier.height(8.dp))
-                        RiskNote(RISK_TEXT)
+                        RiskNote(RISK_TEXT + SERVER_TIP)
                         Spacer(Modifier.height(16.dp))
                     }
                 }
@@ -124,16 +130,20 @@ fun ProScreen(
                         onMessage = { message = it },
                         onLaunchGame = onLaunchGame
                     )
-                    SectionHeader("正版服务器", "复制地址，进游戏「服务器」里粘贴")
-                    ServerCards(clipboard) { message = "已复制 $it" }
+                    SectionHeader("正版服务器", "点「连接」直接交给游戏，打不开就复制地址")
+                    QuickConnectCard(container, clipboard) { message = it }
+                    ServerCards(clipboard, container) { message = it }
                     Spacer(Modifier.height(8.dp))
-                    RiskNote(RISK_TEXT)
+                    RiskNote(RISK_TEXT + SERVER_TIP)
                     Spacer(Modifier.height(16.dp))
                 }
             }
         }
     }
 }
+
+private const val SERVER_TIP =
+    "服务器连接靠 minecraft:// 深链交给游戏处理；部分版本/渠道不支持该协议，此时会帮你复制地址，进游戏「服务器」里粘上即可。"
 
 private const val RISK_TEXT =
     "国际版在安卓上只通过 Google Play 分发，国内网络与商店环境通常用不了，本启动器不提供任何绕过方式；" +
@@ -222,7 +232,7 @@ private fun ProStatusCard(
 }
 
 @Composable
-private fun ServerCards(clipboard: ClipboardManager, onCopy: (String) -> Unit) {
+private fun ServerCards(clipboard: ClipboardManager, container: AppContainer, onMessage: (String) -> Unit) {
     OFFICIAL_SERVERS.forEach { server ->
         BlockCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), accent = OutlineDim) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -231,12 +241,66 @@ private fun ServerCards(clipboard: ClipboardManager, onCopy: (String) -> Unit) {
                     Text(server.address, style = MaterialTheme.typography.bodyMedium, color = Diamond)
                     Text(server.note, style = MaterialTheme.typography.labelSmall, color = TextDim)
                 }
-                Spacer(Modifier.width(4.dp))
+                TextButton(onClick = {
+                    if (container.minecraft.openServer(server.address)) {
+                        onMessage("已把 ${server.name} 交给游戏连接")
+                    } else {
+                        clipboard.setText(AnnotatedString(server.address))
+                        onMessage("游戏没接这个连接协议，已复制 ${server.address}，进游戏手动添加")
+                    }
+                }) { Text("连接", color = CreeperGreen) }
                 TextButton(onClick = {
                     clipboard.setText(AnnotatedString(server.address))
-                    onCopy(server.address)
+                    onMessage("已复制 ${server.address}")
                 }) { Text("复制", color = TextSecondary) }
             }
+        }
+    }
+}
+
+/** 粘贴 IP / 带端口的地址 / minecraft:// 连接链接，一键交给游戏 */
+@Composable
+private fun QuickConnectCard(
+    container: AppContainer,
+    clipboard: ClipboardManager,
+    onMessage: (String) -> Unit
+) {
+    var input by remember { mutableStateOf("") }
+    BlockCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), accent = Diamond) {
+        Text("用链接直接连", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Text(
+            "支持 play.xxx.net、play.xxx.net:19132，也支持 minecraft://connect?serverUrl=… 这种连接链接",
+            style = MaterialTheme.typography.labelSmall,
+            color = TextDim
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = input,
+            onValueChange = { input = it },
+            singleLine = true,
+            placeholder = { Text("粘贴服务器地址或连接链接", color = TextDim) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(
+                onClick = {
+                    val address = input.trim()
+                    if (address.isBlank()) {
+                        onMessage("先粘一个地址进来")
+                    } else if (container.minecraft.openServer(address)) {
+                        onMessage("已交给游戏连接")
+                    } else {
+                        clipboard.setText(AnnotatedString(address))
+                        onMessage("没能直接唤起游戏，地址已复制")
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = CreeperGreen, contentColor = Color(0xFF07130B)),
+                shape = RoundedCornerShape(6.dp)
+            ) { Text("连接", fontWeight = FontWeight.Bold) }
+            TextButton(onClick = {
+                val text = clipboard.getText()?.text?.trim().orEmpty()
+                if (text.isBlank()) onMessage("剪贴板是空的") else input = text
+            }) { Text("读剪贴板", color = TextSecondary) }
         }
     }
 }

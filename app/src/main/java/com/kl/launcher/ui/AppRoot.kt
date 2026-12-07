@@ -46,6 +46,8 @@ import com.kl.launcher.ui.screens.DownloadsScreen
 import com.kl.launcher.ui.screens.FavoritesScreen
 import com.kl.launcher.ui.screens.ForumScreen
 import com.kl.launcher.ui.screens.HomeScreen
+import com.kl.launcher.ui.screens.IntlDetailScreen
+import com.kl.launcher.ui.screens.IntlScreen
 import com.kl.launcher.ui.screens.ModCenterScreen
 import com.kl.launcher.ui.screens.ProfileScreen
 import com.kl.launcher.ui.screens.ProScreen
@@ -138,6 +140,22 @@ fun AppRoot(container: AppContainer) {
                         composable("mods") {
                             ModCenterScreen(container, onOpenResource = { nav.navigate("resource/$it") }, bottomPadding = 0.dp)
                         }
+                        composable("intl") {
+                            IntlScreen(
+                                container,
+                                onBack = { nav.popBackStack() },
+                                onOpenDetail = { nav.navigate("intlDetail/${Uri.encode(it)}") }
+                            )
+                        }
+                        composable("intlDetail/{url}") { entry ->
+                            val url = Uri.decode(entry.arguments?.getString("url") ?: "")
+                            IntlDetailScreen(
+                                container,
+                                url = url,
+                                onBack = { nav.popBackStack() },
+                                onOpenWeb = { nav.navigate("web/${Uri.encode(it)}") }
+                            )
+                        }
                         composable("downloads") {
                             DownloadsScreen(container, bottomPadding = 0.dp)
                         }
@@ -179,6 +197,7 @@ fun AppRoot(container: AppContainer) {
                                     url.contains("search.php") -> "论坛搜索"
                                     url.contains("thread-") -> "论坛帖子"
                                     url.contains("forum-") -> "论坛版块"
+                                    url.contains("mcpedl") -> "MCPEDL 资源页"
                                     else -> "论坛网页"
                                 },
                                 onBack = { nav.popBackStack() },

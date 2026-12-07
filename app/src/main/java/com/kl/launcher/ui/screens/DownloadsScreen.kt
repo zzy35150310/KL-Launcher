@@ -153,18 +153,23 @@ private fun DownloadCard(task: DownloadEntity, container: AppContainer, snackbar
             trackColor = Surface2
         )
         Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+            when (task.status) {
+                DownloadStatus.COMPLETED -> Format.bytes(task.bytes)
+                else -> "${Format.bytes(task.bytes)} / ${if (task.totalBytes > 0) Format.bytes(task.totalBytes) else "未知"}"
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = TextDim
+        )
+        if (!task.error.isNullOrBlank()) {
+            Spacer(Modifier.height(2.dp))
             Text(
-                when (task.status) {
-                    DownloadStatus.COMPLETED -> Format.bytes(task.bytes)
-                    else -> "${Format.bytes(task.bytes)} / ${if (task.totalBytes > 0) Format.bytes(task.totalBytes) else "未知"}"
-                },
+                task.error!!,
                 style = MaterialTheme.typography.labelSmall,
-                color = TextDim
+                color = Redstone,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-            if (!task.error.isNullOrBlank()) {
-                Text(task.error!!, style = MaterialTheme.typography.labelSmall, color = Redstone, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            }
         }
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {

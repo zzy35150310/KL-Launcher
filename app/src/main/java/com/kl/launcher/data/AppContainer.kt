@@ -3,6 +3,7 @@ package com.kl.launcher.data
 import android.content.Context
 import com.kl.launcher.data.db.AppDatabase
 import com.kl.launcher.data.forum.ForumClient
+import com.kl.launcher.data.intl.McpedlClient
 import com.kl.launcher.data.library.LibraryManager
 import com.kl.launcher.data.minecraft.MinecraftManager
 import com.kl.launcher.data.prefs.SettingsRepository
@@ -21,6 +22,8 @@ class AppContainer(context: Context) {
     }
 
     val forum: ForumClient by lazy { ForumClient(database.threads()) }
+
+    val intl: McpedlClient by lazy { McpedlClient() }
 
     val downloads: DownloadRepository by lazy {
         DownloadRepository(appContext, database.downloads(), settings)

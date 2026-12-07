@@ -162,6 +162,40 @@ class MinecraftManager(private val context: Context) {
     /** 保持旧调用点可用：语义已改为「在本机商店搜索我的世界」 */
     fun openStorePage() = openStoreSearch()
 
+    /**
+     * 尝试把服务器地址交给游戏直接连接（minecraft:// 深链）。
+     * 基岩版对深链的支持因版本/渠道而异，打不开就返回 false，由界面复制地址兜底。
+     */
+    fun openServer(address: String): Boolean {
+        val cleaned = address.trim()
+            .removePrefix("minecraft://")
+            .removePrefix("connect")
+            .removePrefix("?")
+        val host = if (cleaned.contains("serverUrl=")) {
+            cleaned.substringAfter("serverUrl=").substringBefore('&').trim()
+        } else {
+            cleaned.substringBefore(':').substringBefore(' ').trim()
+        }
+        if (host.isBlank()) return false
+        val port = Regex("serverPort=([0-9]{2,5})").find(cleaned)?.groupValues?.get(1)?.toIntOrNull()
+            ?: Regex(":([0-9]{2,5})").find(cleaned)?.groupValues?.get(1)?.toIntOrNull()
+            ?: 19132
+
+        val pkg = resolvePackage()
+        val withPort = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("minecraft://connect?serverUrl=$host&serverPort=$port")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (pkg != null) withPort.setPackage(pkg)
+        if (tryStart(withPort)) return true
+
+        val plain = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("minecraft://connect?serverUrl=$host")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return tryStart(plain)
+    }
+
     fun openWebsite(url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         tryStart(intent)
