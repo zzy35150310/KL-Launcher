@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="kl_bg">#0B0F0C</color>
+    <color name="kl_surface">#141A15</color>
+    <color name="kl_green">#4CAF50</color>
+    <color name="kl_icon_bg">#12241A</color>
+</resources>

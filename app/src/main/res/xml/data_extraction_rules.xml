@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="library/" />
+        <include domain="database" path="kl_launcher.db" />
+        <exclude domain="file" path="downloads/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="library/" />
+        <include domain="database" path="kl_launcher.db" />
+    </device-transfer>
+</data-extraction-rules>
