@@ -6,7 +6,7 @@
 
 ## 下载安装
 
-**[最新版 KL-Launcher-v1.0.0.apk](https://github.com/zzy35150310/KL-Launcher/releases/latest)**（约 11.9 MB，debug 签名）
+**[最新版 KL-Launcher-v1.0.1.apk](https://github.com/zzy35150310/KL-Launcher/releases/latest)**（约 11.9 MB，debug 签名）
 
 仓库里不放 APK（`.gitignore` 排除了构建产物），安装包都在 [Releases](https://github.com/zzy35150310/KL-Launcher/releases)。
 
