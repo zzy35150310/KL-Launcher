@@ -8,6 +8,7 @@ import com.kl.launcher.data.library.LibraryManager
 import com.kl.launcher.data.mcapks.McapksClient
 import com.kl.launcher.data.minecraft.MinecraftManager
 import com.kl.launcher.data.prefs.SettingsRepository
+import com.kl.launcher.data.server.SavedServers
 
 class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
@@ -15,6 +16,8 @@ class AppContainer(context: Context) {
     val database: AppDatabase by lazy { AppDatabase.build(appContext) }
 
     val settings: SettingsRepository by lazy { SettingsRepository(appContext) }
+
+    val savedServers: SavedServers by lazy { SavedServers(appContext) }
 
     val minecraft: MinecraftManager by lazy { MinecraftManager(appContext) }
 

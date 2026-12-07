@@ -27,6 +27,7 @@
 | 模组管理 | 导入 `.mcpack` / `.mcaddon` / `.mcworld`，分类、搜索、收藏、安装、分享、导出 | 文件存放于应用私有目录，不上传服务器 |
 | 下载 | OkHttp + HTTP Range 断点续传，前台服务 `dataSync` 通知进度 | 支持暂停 / 继续 / 重试 / 取消，进程被杀后重开会自动接回未完成任务，完成后一键导入 |
 | 正版中心 | 识别国际版 / 网易中国版与实际安装渠道；一键在本机应用商店搜索、打开网易与国际官网；8 个正版服务器（Hypixel / The Hive / CubeCraft / Galaxite / NetherGames / Mineville / Lifeboat / Zeqa）支持「连接」直连与复制；可粘贴 `play.xxx.net:19132` 或 `minecraft://connect?serverUrl=…` 让游戏直接连 | 直连走 `minecraft://` 深链，游戏不支持时自动复制地址兜底；国内用不了 Google Play，所以不跳 Play |
+| 我的服务器 | 自己填地址和端口（默认 19132）存本地，点「连接」直接交给游戏；支持从剪贴板识别 `host:port` 或 `minecraft://` 链接 | 存在 SharedPreferences，不上传；同名同地址去重 |
 | 安装本地包 | 选自己手上的 `.apk`，读取包名/版本并判定「基岩版国际安装包 / 网易中国版 / 其他应用」，确认后交给系统安装器 | 启动器不提供任何游戏下载源、不改包、不代签名；装完回正版中心点「重新检测」即可启动 |
 | 版本下载 | 读 MCAPKS 开放接口（`get-vslist.php` / `get-download.php`），按本机 ABI 自动匹配 `v8a` / `v7a`，列出该版本对应架构的网盘地址，123 云盘排首位并标注「免登录可下」 | 站点只提供网盘分享页、没有 APK 直链；实测夸克要扫码、UC 要客户端、迅雷与百度要登录 |
 | 界面 | 横屏优先、跟随传感器（`sensor`）：横屏走左侧 `NavigationRail`，竖屏自动切成底部 `NavigationBar` | Jetpack Compose + Material 3，苦力怕配色 |

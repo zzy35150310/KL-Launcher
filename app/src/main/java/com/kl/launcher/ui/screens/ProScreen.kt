@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
@@ -55,6 +57,7 @@ import com.kl.launcher.ui.theme.Diamond
 import com.kl.launcher.ui.theme.Gold
 import com.kl.launcher.ui.theme.OutlineDim
 import com.kl.launcher.ui.theme.Redstone
+import com.kl.launcher.ui.theme.Surface2
 import com.kl.launcher.ui.theme.TextDim
 import com.kl.launcher.ui.theme.TextPrimary
 import com.kl.launcher.ui.theme.TextSecondary
@@ -116,6 +119,7 @@ fun ProScreen(
                     Column(Modifier.weight(0.48f)) {
                         Spacer(Modifier.height(8.dp))
                         SectionHeader("正版服务器", "点「连接」直接交给游戏，打不开就复制地址")
+                        MyServersCard(container, clipboard) { message = it }
                         QuickConnectCard(container, clipboard) { message = it }
                         ServerCards(clipboard, container) { message = it }
                         Spacer(Modifier.height(8.dp))
@@ -138,7 +142,8 @@ fun ProScreen(
                     Spacer(Modifier.height(10.dp))
                     InstallApkCard(container) { message = it }
                     SectionHeader("正版服务器", "点「连接」直接交给游戏，打不开就复制地址")
-                    QuickConnectCard(container, clipboard) { message = it }
+                    MyServersCard(container, clipboard) { message = it }
+                        QuickConnectCard(container, clipboard) { message = it }
                     ServerCards(clipboard, container) { message = it }
                     Spacer(Modifier.height(8.dp))
                     RiskNote(RISK_TEXT + SERVER_TIP)
@@ -260,6 +265,146 @@ private fun ServerCards(clipboard: ClipboardManager, container: AppContainer, on
                     clipboard.setText(AnnotatedString(server.address))
                     onMessage("已复制 ${server.address}")
                 }) { Text("复制", color = TextSecondary) }
+            }
+        }
+    }
+}
+
+/** 自己添加的服务器：地址 + 端口存本地，点一下直接连 */
+@Composable
+private fun MyServersCard(
+    container: AppContainer,
+    clipboard: ClipboardManager,
+    onMessage: (String) -> Unit
+) {
+    var list by remember { mutableStateOf(container.savedServers.all()) }
+    var adding by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var host by remember { mutableStateOf("") }
+    var port by remember { mutableStateOf("19132") }
+
+    fun reload() { list = container.savedServers.all() }
+
+    BlockCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), accent = CreeperGreen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("我的服务器", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text(
+                    "存下地址和端口，下次不用再找。只存在本机，不上传。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextDim
+                )
+            }
+            TextButton(onClick = { adding = !adding }) {
+                Text(if (adding) "收起" else "+ 添加", color = CreeperGreen)
+            }
+        }
+
+        if (adding) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                label = { Text("名字，随便起", color = TextDim) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    singleLine = true,
+                    label = { Text("地址", color = TextDim) },
+                    placeholder = { Text("play.example.net 或 1.2.3.4", color = TextDim) },
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = port,
+                    onValueChange = { v -> port = v.filter { it.isDigit() }.take(5) },
+                    singleLine = true,
+                    label = { Text("端口", color = TextDim) },
+                    modifier = Modifier.width(96.dp)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        if (host.isBlank()) {
+                            onMessage("地址不能空着")
+                        } else {
+                            val saved = container.savedServers.add(name, host, port.toIntOrNull() ?: 19132)
+                            if (saved == null) {
+                                onMessage("地址看着不对，检查一下")
+                            } else {
+                                onMessage("已添加 " + saved.name)
+                                name = ""; host = ""; port = "19132"
+                                adding = false
+                                reload()
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CreeperGreen, contentColor = Color(0xFF07130B)
+                    ),
+                    shape = RoundedCornerShape(6.dp)
+                ) { Text("保存", fontWeight = FontWeight.Bold) }
+                TextButton(onClick = {
+                    val text = clipboard.getText()?.text?.trim().orEmpty()
+                    if (text.isBlank()) {
+                        onMessage("剪贴板是空的")
+                    } else {
+                        val cleaned = text.removePrefix("minecraft://")
+                            .removePrefix("connect").removePrefix("?")
+                        if (cleaned.contains("serverUrl=")) {
+                            host = cleaned.substringAfter("serverUrl=")
+                                .substringBefore('&').substringBefore(':').trim()
+                            Regex("serverPort=([0-9]{2,5})").find(cleaned)
+                                ?.groupValues?.get(1)?.let { port = it }
+                        } else {
+                            val h = cleaned.substringBefore(':').trim()
+                            if (h.isNotBlank()) host = h
+                            Regex(":([0-9]{2,5})").find(cleaned)
+                                ?.groupValues?.get(1)?.let { port = it }
+                        }
+                        onMessage("已从剪贴板填入")
+                    }
+                }) { Text("读剪贴板", color = TextSecondary) }
+            }
+        }
+
+        if (list.isEmpty() && !adding) {
+            Spacer(Modifier.height(8.dp))
+            Text("还没有添加过服务器。点右上「+ 添加」填地址和端口。", color = TextDim, fontSize = 12.sp)
+        }
+
+        list.forEach { sv ->
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Surface2, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(sv.name, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(sv.display(), color = TextDim, fontSize = 11.sp)
+                }
+                TextButton(onClick = {
+                    if (container.minecraft.openServer(sv.address())) {
+                        onMessage("正在连 " + sv.name)
+                    } else {
+                        clipboard.setText(AnnotatedString(sv.address()))
+                        onMessage("没能直接唤起游戏，地址已复制")
+                    }
+                }) { Text("连接", color = CreeperGreen, fontSize = 12.sp) }
+                TextButton(onClick = {
+                    container.savedServers.remove(sv.id)
+                    onMessage("已删除 " + sv.name)
+                    reload()
+                }) { Text("删除", color = TextDim, fontSize = 12.sp) }
             }
         }
     }
