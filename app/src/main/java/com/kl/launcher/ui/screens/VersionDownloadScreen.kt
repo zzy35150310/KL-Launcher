@@ -92,7 +92,10 @@ fun VersionDownloadScreen(
             srcError = null
             sources = emptyList()
             runCatching { container.mcapks.downloads(v.version, type) }
-                .onSuccess { sources = it }
+                .onSuccess { list ->
+                    // 123 云盘实测免登录可直接下（另外几家要登录或客户端），排到最前面
+                    sources = list.sortedBy { if (it.name.contains("123")) 0 else 1 }
+                }
                 .onFailure { srcError = it.message ?: "取不到下载地址" }
             srcLoading = false
         }
@@ -269,7 +272,13 @@ fun VersionDownloadScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text(s.name, color = TextPrimary, fontSize = 14.sp)
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(s.name, color = TextPrimary, fontSize = 14.sp)
+                                                if (s.name.contains("123")) {
+                                                    Spacer(Modifier.width(6.dp))
+                                                    Badge("免登录可下", CreeperGreen)
+                                                }
+                                            }
                                             Text(
                                                 s.url,
                                                 color = TextDim,
@@ -298,7 +307,7 @@ fun VersionDownloadScreen(
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "站点只给网盘地址，没有 APK 直链。网盘里下完再由系统安装器装。",
+                            "123 云盘那条不用登录，点开就能下；夸克 / 百度 / 迅雷 / UC 要登录或用它们自己的客户端。下载会进本应用的下载管理，完成后由系统安装器装。",
                             color = TextDim,
                             fontSize = 11.sp
                         )

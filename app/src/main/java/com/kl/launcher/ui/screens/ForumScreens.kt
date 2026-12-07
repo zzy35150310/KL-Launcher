@@ -419,7 +419,13 @@ fun ThreadDetailScreen(
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun WebViewScreen(url: String, title: String, onBack: () -> Unit, onOpenExternal: (String) -> Unit) {
+fun WebViewScreen(
+    url: String,
+    title: String,
+    onBack: () -> Unit,
+    onOpenExternal: (String) -> Unit,
+    onDownload: ((url: String, fileName: String) -> Unit)? = null
+) {
     var currentUrl by remember { mutableStateOf(url) }
     var progress by remember { mutableStateOf(0) }
     var webView by remember { mutableStateOf<WebView?>(null) }
@@ -457,7 +463,7 @@ fun WebViewScreen(url: String, title: String, onBack: () -> Unit, onOpenExternal
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
                     settings.loadsImagesAutomatically = true
-                    settings.userAgentString = settings.userAgentString + " KLLauncher/1.0"
+                    // 不加 App 后缀：123 云盘这类站点会拦「非浏览器」的 UA，导致下载按钮点了没反应
                     webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView?, url: String?) {
                             super.onPageFinished(view, url)
@@ -468,6 +474,16 @@ fun WebViewScreen(url: String, title: String, onBack: () -> Unit, onOpenExternal
                         override fun onProgressChanged(view: WebView?, newProgress: Int) {
                             progress = newProgress
                         }
+                    }
+                    // 网页里的下载交给 App 的下载队列，这样 APK 不会被浏览器安全策略拦掉，
+                    // 也能断点续传、在「下载管理」里看到进度。
+                    setDownloadListener { dlUrl, _, contentDisposition, mimetype, _ ->
+                        if (dlUrl.startsWith("blob:") || dlUrl.startsWith("data:")) return@setDownloadListener
+                        val name = android.webkit.URLUtil.guessFileName(dlUrl, contentDisposition, mimetype)
+                        if (onDownload != null) onDownload(dlUrl, name)
+                        else android.widget.Toast.makeText(
+                            ctx, "这个链接需要复制到浏览器下载", android.widget.Toast.LENGTH_LONG
+                        ).show()
                     }
                     loadUrl(url)
                     webView = this

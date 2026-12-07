@@ -27,6 +27,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import com.kl.launcher.ui.screens.VersionsScreen
 import com.kl.launcher.ui.screens.WebViewScreen
 import com.kl.launcher.ui.theme.CreeperGreen
 import com.kl.launcher.ui.theme.KLLauncherTheme
+import kotlinx.coroutines.launch
 import com.kl.launcher.ui.theme.Surface1
 import com.kl.launcher.ui.theme.TextSecondary
 
@@ -78,6 +80,7 @@ fun AppRoot(container: AppContainer) {
     KLLauncherTheme(themeMode = settings.themeMode) {
         val nav = rememberNavController()
         val context = LocalContext.current
+        val webScope = rememberCoroutineScope()
         val backStack by nav.currentBackStackEntryAsState()
         val route = backStack?.destination?.route
         val showBar = TABS.any { it.route == route }
@@ -201,6 +204,9 @@ fun AppRoot(container: AppContainer) {
                             val url = Uri.decode(entry.arguments?.getString("url") ?: "")
                             WebViewScreen(
                                 url = url,
+                                onDownload = { dlUrl, name ->
+                                    webScope.launch { container.downloads.enqueue(dlUrl, name, name) }
+                                },
                                 title = when {
                                     url.contains("search.php") -> "论坛搜索"
                                     url.contains("thread-") -> "论坛帖子"
