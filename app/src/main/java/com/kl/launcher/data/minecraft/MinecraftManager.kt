@@ -6,6 +6,7 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.PackageInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Process
@@ -194,6 +195,31 @@ class MinecraftManager(private val context: Context) {
             Uri.parse("minecraft://connect?serverUrl=$host")
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return tryStart(plain)
+    }
+
+    /**
+     * 读取用户选择的本地安装包信息，只做判断与展示，不代下载、不代签名。
+     */
+    fun inspectApk(uri: Uri): PackageInfo? = try {
+        val cache = java.io.File(context.cacheDir, "apk_inspect")
+        cache.mkdirs()
+        val target = java.io.File(cache, "inspect.apk")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            target.outputStream().use { out -> input.copyTo(out) }
+        }
+        val pm = context.packageManager
+        @Suppress("DEPRECATION")
+        pm.getPackageArchiveInfo(target.absolutePath, 0)
+    } catch (e: Exception) {
+        null
+    }
+
+    /** 把用户自己的 APK 交给系统安装器；失败说明当前设备不允许安装未知来源 */
+    fun installApk(uri: Uri): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        return tryStart(intent)
     }
 
     fun openWebsite(url: String) {

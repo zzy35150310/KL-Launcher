@@ -3,6 +3,8 @@ package com.kl.launcher.ui.screens
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -107,6 +110,8 @@ fun ProScreen(
                             onMessage = { message = it },
                             onLaunchGame = onLaunchGame
                         )
+                        Spacer(Modifier.height(10.dp))
+                        InstallApkCard(container) { message = it }
                     }
                     Column(Modifier.weight(0.48f)) {
                         Spacer(Modifier.height(8.dp))
@@ -130,6 +135,8 @@ fun ProScreen(
                         onMessage = { message = it },
                         onLaunchGame = onLaunchGame
                     )
+                    Spacer(Modifier.height(10.dp))
+                    InstallApkCard(container) { message = it }
                     SectionHeader("正版服务器", "点「连接」直接交给游戏，打不开就复制地址")
                     QuickConnectCard(container, clipboard) { message = it }
                     ServerCards(clipboard, container) { message = it }
@@ -302,5 +309,76 @@ private fun QuickConnectCard(
                 if (text.isBlank()) onMessage("剪贴板是空的") else input = text
             }) { Text("读剪贴板", color = TextSecondary) }
         }
+    }
+}
+
+/** 用户自备的安装包：只做包名校验 + 交给系统安装器，启动器不提供任何下载源 */
+@Composable
+private fun InstallApkCard(container: AppContainer, onMessage: (String) -> Unit) {
+    var picked by remember { mutableStateOf<Uri?>(null) }
+    var pkgName by remember { mutableStateOf<String?>(null) }
+    var version by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        picked = uri
+        val info = container.minecraft.inspectApk(uri)
+        if (info == null) {
+            pkgName = null
+            version = null
+            onMessage("读不出这个文件，可能不是有效的 APK")
+        } else {
+            pkgName = info.packageName
+            version = info.versionName
+            onMessage("已读取安装包信息")
+        }
+    }
+
+    BlockCard(Modifier.fillMaxWidth(), accent = Diamond) {
+        Text("安装本地安装包", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+        Text(
+            "选你手上已有的 .apk，这里只校验包名和版本，再交给系统安装器。启动器不提供下载源、不改包、不代签名。",
+            style = MaterialTheme.typography.labelSmall,
+            color = TextDim
+        )
+        Spacer(Modifier.height(8.dp))
+        if (pkgName != null) {
+            InfoRow("包名", pkgName!!)
+            InfoRow("版本号", version ?: "未知")
+            InfoRow(
+                "判定",
+                when {
+                    pkgName == MinecraftManager.PACKAGE -> "基岩版国际安装包"
+                    pkgName!!.startsWith("com.netease.mc") -> "网易中国版安装包"
+                    else -> "其他应用，不是 Minecraft"
+                },
+                if (pkgName == MinecraftManager.PACKAGE || pkgName!!.startsWith("com.netease.mc")) CreeperGreen else Redstone
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                onClick = { picker.launch(arrayOf("application/vnd.android.package-archive")) },
+                shape = RoundedCornerShape(6.dp)
+            ) { Text("选择 APK", color = Diamond) }
+            TextButton(
+                onClick = {
+                    val uri = picked
+                    when {
+                        uri == null -> onMessage("先选一个 APK 文件")
+                        !container.minecraft.installApk(uri) ->
+                            onMessage("系统没让安装，去设置里允许「安装未知应用」再试")
+                        else -> onMessage("已交给系统安装器")
+                    }
+                },
+                enabled = picked != null
+            ) { Text("安装", color = if (picked != null) CreeperGreen else TextDim) }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "装完回到这里点「重新检测」，能直接启动并进服务器。正版账号的登录与购买校验都在游戏内完成。",
+            style = MaterialTheme.typography.labelSmall,
+            color = Gold
+        )
     }
 }

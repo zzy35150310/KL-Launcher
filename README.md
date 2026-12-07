@@ -19,6 +19,7 @@
 | 模组管理 | 导入 `.mcpack` / `.mcaddon` / `.mcworld`，分类、搜索、收藏、安装、分享、导出 | 文件存放于应用私有目录，不上传服务器 |
 | 下载 | OkHttp + HTTP Range 断点续传，前台服务 `dataSync` 通知进度 | 支持暂停 / 继续 / 重试 / 取消，进程被杀后重开会自动接回未完成任务，完成后一键导入 |
 | 正版中心 | 识别国际版 / 网易中国版与实际安装渠道；一键在本机应用商店搜索、打开网易与国际官网；8 个正版服务器（Hypixel / The Hive / CubeCraft / Galaxite / NetherGames / Mineville / Lifeboat / Zeqa）支持「连接」直连与复制；可粘贴 `play.xxx.net:19132` 或 `minecraft://connect?serverUrl=…` 让游戏直接连 | 直连走 `minecraft://` 深链，游戏不支持时自动复制地址兜底；国内用不了 Google Play，所以不跳 Play |
+| 安装本地包 | 选自己手上的 `.apk`，读取包名/版本并判定「基岩版国际安装包 / 网易中国版 / 其他应用」，确认后交给系统安装器 | 启动器不提供任何游戏下载源、不改包、不代签名；装完回正版中心点「重新检测」即可启动 |
 | 界面 | 强制横屏，左侧 `NavigationRail`，首页与正版中心双栏 | Jetpack Compose + Material 3，苦力怕配色 |
 
 ## 截图
@@ -30,6 +31,10 @@
 | 导入后在模组中心 | 苦力怕论坛公开数据 | 正版中心：服务器直连 |
 | --- | --- | --- |
 | ![模组](docs/screenshots/08-library.png) | ![论坛](docs/screenshots/02-forum.png) | ![正版](docs/screenshots/04-official-center.png) |
+
+安装本地安装包：只做包名与版本校验，再交给系统安装器
+
+![安装本地包](docs/screenshots/10-install-apk.png)
 
 ## 技术栈
 
@@ -99,6 +104,7 @@ echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties
 - `minecraft://` 服务器深链的支持因版本、渠道而异，打不开时启动器会复制地址，需要进游戏「服务器」里手动添加。
 - 国际版基岩版在安卓上只由 Google Play 分发，国内无法直接下载或更新；国内可正常获取的是网易代理的中国版（`com.netease.mc.*`，含各渠道包）。启动器只做识别与引导，不提供任何绕过方式。
 - 项目只读公开页面，不实现任何绕过登录、积分、权限或正版验证的能力。
+- 不内置第三方游戏安装包下载源。要装国际版请自行购买后通过 Google Play 安装，或用「安装本地安装包」装你自己准备好的官方包；本仓库不分发游戏本体。
 
 ## 参与贡献
 
