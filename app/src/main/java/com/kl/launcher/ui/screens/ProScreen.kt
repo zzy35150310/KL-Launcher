@@ -136,8 +136,8 @@ fun ProScreen(
 }
 
 private const val RISK_TEXT =
-    "正版判定只看安装来源与版本信息，启动器无法代替游戏做微软账号登录或正版校验；" +
-        "登录、联机与验证都在 Minecraft 内完成，本启动器不修改官方 APK、不绕过验证。"
+    "国际版在安卓上只通过 Google Play 分发，国内网络与商店环境通常用不了，本启动器不提供任何绕过方式；" +
+        "国内能正常获取的是网易代理的中国版。正版账号登录与校验都在游戏内完成，本项目不修改官方 APK。"
 
 @Composable
 private fun ProStatusCard(
@@ -149,12 +149,13 @@ private fun ProStatusCard(
     onMessage: (String) -> Unit,
     onLaunchGame: () -> Unit
 ) {
-    BlockCard(Modifier.fillMaxWidth(), accent = if (official) CreeperGreen else Gold) {
+    val channel = MinecraftManager.storeName(info.installer) ?: info.installer
+    BlockCard(Modifier.fillMaxWidth(), accent = if (info.installed) CreeperGreen else Gold) {
         Text(
-            when {
-                !info.installed -> "还没装 Minecraft"
-                official -> "官方渠道版本"
-                else -> "非官方渠道版本"
+            when (info.edition) {
+                com.kl.launcher.data.minecraft.Edition.GLOBAL -> "国际版已安装"
+                com.kl.launcher.data.minecraft.Edition.CN -> "网易中国版已安装"
+                com.kl.launcher.data.minecraft.Edition.NONE -> "还没装 Minecraft"
             },
             style = MaterialTheme.typography.titleLarge,
             color = TextPrimary
@@ -167,43 +168,52 @@ private fun ProStatusCard(
                 filled = true
             )
             StatusPill(
-                if (official) "GOOGLE PLAY" else (info.installer ?: "来源未知"),
-                if (official) CreeperGreen else Gold
+                when (info.edition) {
+                    com.kl.launcher.data.minecraft.Edition.GLOBAL -> "国际版"
+                    com.kl.launcher.data.minecraft.Edition.CN -> "网易中国版"
+                    com.kl.launcher.data.minecraft.Edition.NONE -> "未安装"
+                },
+                if (info.installed) CreeperGreen else Gold
             )
         }
         Spacer(Modifier.height(10.dp))
+        InfoRow("包名", info.packageName ?: "—")
         InfoRow("版本号", info.versionName ?: "未安装", if (info.installed) TextPrimary else Redstone)
-        InfoRow("安装来源", info.installer ?: "未知（可能是侧载包或第三方商店）")
+        InfoRow("安装渠道", channel ?: "侧载 / 未知来源")
         InfoRow("可启动", if (info.launchable) "是" else "否")
+        if (info.edition == com.kl.launcher.data.minecraft.Edition.GLOBAL) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "国际版由 Google Play 分发，国内无法直接下载或更新；需要的话请自备网络环境与正版微软账号。",
+                style = MaterialTheme.typography.labelSmall,
+                color = Gold
+            )
+        }
 
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(
                 onClick = {
-                    val uri = Uri.parse("market://details?id=${MinecraftManager.PACKAGE}")
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                        .onFailure {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://play.google.com/store/apps/details?id=${MinecraftManager.PACKAGE}")
-                                )
-                            )
-                        }
-                    onMessage("已打开官方商店页面")
+                    container.minecraft.openStoreSearch("我的世界")
+                    onMessage("已在本机应用商店搜索「我的世界」")
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = CreeperGreen, contentColor = Color(0xFF07130B)),
                 shape = RoundedCornerShape(6.dp)
-            ) { Text("官方商店", fontWeight = FontWeight.Bold) }
+            ) { Text("商店搜正版", fontWeight = FontWeight.Bold) }
             TextButton(onClick = { onLaunchGame() }) { Text("启动游戏", color = Diamond) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { container.minecraft.openAppDetails(); onMessage("已打开应用信息") }) {
                 Text("应用信息", color = TextSecondary)
             }
-            TextButton(onClick = { container.minecraft.openStorePage(); onMessage("已打开商店页面") }) {
-                Text("商店更新", color = TextSecondary)
-            }
+            TextButton(onClick = {
+                container.minecraft.openWebsite(MinecraftManager.CN_WEBSITE)
+                onMessage("已打开 mc.163.com")
+            }) { Text("网易官网", color = TextSecondary) }
+            TextButton(onClick = {
+                container.minecraft.openWebsite(MinecraftManager.GLOBAL_WEBSITE)
+                onMessage("已打开 minecraft.net")
+            }) { Text("国际官网", color = TextSecondary) }
         }
         if (message != null) {
             Text(message, style = MaterialTheme.typography.labelSmall, color = Diamond)

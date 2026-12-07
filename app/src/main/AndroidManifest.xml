@@ -15,6 +15,25 @@
     <!-- Android 11+ 包可见性：需要查询 Minecraft 与可处理 mcpack 的应用 -->
     <queries>
         <package android:name="com.mojang.minecraftpe" />
+        <!-- 网易代理的中国版，按渠道包名逐个声明，Android 11+ 才能查询到 -->
+        <package android:name="com.netease.mc" />
+        <package android:name="com.netease.mc.aligames" />
+        <package android:name="com.netease.mc.huawei" />
+        <package android:name="com.netease.mc.uc" />
+        <package android:name="com.netease.mc.mi" />
+        <package android:name="com.netease.mc.vivo" />
+        <package android:name="com.netease.mc.oppo" />
+        <package android:name="com.netease.mc.tencent" />
+        <package android:name="com.netease.mc.taptap" />
+        <!-- 本机应用商店，用于「商店搜正版」跳转 -->
+        <package android:name="com.android.vending" />
+        <package android:name="com.tencent.android.qqdownloader" />
+        <package android:name="com.huawei.appmarket" />
+        <package android:name="com.xiaomi.market" />
+        <package android:name="com.oppo.market" />
+        <package android:name="com.heytap.market" />
+        <package android:name="com.vivo.appstore" />
+        <package android:name="com.bbk.appstore" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="application/octet-stream" />

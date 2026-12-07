@@ -242,8 +242,8 @@ private fun HeroCard(
                     when (container.minecraft.launch()) {
                         LaunchResult.SUCCESS -> onMessage("已发送启动请求")
                         LaunchResult.NOT_INSTALLED -> {
-                            onMessage("未安装 Minecraft，正在打开商店页面")
-                            container.minecraft.openStorePage()
+                            onMessage("还没装 Minecraft，去正版中心看获取方式")
+                            onNavigate("pro")
                         }
                         LaunchResult.BLOCKED -> {
                             onMessage("系统阻止了启动，已打开应用信息页")

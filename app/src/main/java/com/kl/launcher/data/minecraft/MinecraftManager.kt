@@ -14,8 +14,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** 支持的两类基岩版客户端：国际版与网易代理的中国版 */
+enum class Edition(val label: String) {
+    NONE("未安装"),
+    GLOBAL("国际版（Google Play）"),
+    CN("网易中国版")
+}
+
 data class MinecraftInfo(
-    val packageName: String = MinecraftManager.PACKAGE,
+    val edition: Edition = Edition.NONE,
+    val packageName: String? = null,
     val installed: Boolean = false,
     val versionName: String? = null,
     val versionCode: Long = 0,
@@ -28,56 +36,106 @@ enum class RunningState { RUNNING, NOT_RUNNING, UNKNOWN }
 
 data class RunningResult(val state: RunningState, val detail: String)
 
+enum class LaunchResult { SUCCESS, NOT_INSTALLED, BLOCKED }
+
 class MinecraftManager(private val context: Context) {
 
     companion object {
+        /** 国际基岩版（Google Play 分发） */
         const val PACKAGE = "com.mojang.minecraftpe"
+
+        /** 网易中国版的常见包名，带渠道后缀 */
+        const val CN_OFFICIAL = "com.netease.mc.aligames"
+        val CN_PACKAGES = listOf(
+            "com.netease.mc",
+            "com.netease.mc.aligames",
+            "com.netease.mc.huawei",
+            "com.netease.mc.uc",
+            "com.netease.mc.mi",
+            "com.netease.mc.vivo",
+            "com.netease.mc.oppo",
+            "com.netease.mc.tencent",
+            "com.netease.mc.taptap"
+        )
+
+        const val CN_WEBSITE = "https://mc.163.com/"
+        const val GLOBAL_WEBSITE = "https://www.minecraft.net/zh-hans"
+
+        /** 国内可用的应用商店包名，只用来显示安装渠道名 */
+        private val STORE_NAMES = mapOf(
+            "com.android.vending" to "Google Play",
+            "com.tencent.android.qqdownloader" to "应用宝",
+            "com.huawei.appmarket" to "华为应用市场",
+            "com.xiaomi.market" to "小米应用商店",
+            "com.oppo.market" to "OPPO 软件商店",
+            "com.heytap.market" to "OPPO 软件商店",
+            "com.vivo.appstore" to "vivo 应用商店",
+            "com.bbk.appstore" to "vivo 应用商店",
+            "com.samsung.android.vending" to "三星应用商店",
+            "com.sec.android.app.samsungapps" to "三星应用商店",
+            "com.taobao.appcenter" to "阿里应用分发",
+            "com.ali.mob.assistant" to "阿里应用分发"
+        )
+
+        fun storeName(installer: String?): String? = installer?.let { STORE_NAMES[it] }
     }
 
-    fun isInstalled(): Boolean = try {
-        context.packageManager.getPackageInfo(PACKAGE, 0)
+    /** 当前检测到的客户端包名（优先国际版，其次中国版渠道包） */
+    private fun resolvePackage(): String? {
+        val pm = context.packageManager
+        if (installed(pm, PACKAGE)) return PACKAGE
+        return CN_PACKAGES.firstOrNull { installed(pm, it) }
+    }
+
+    private fun installed(pm: PackageManager, pkg: String): Boolean = try {
+        pm.getPackageInfo(pkg, 0)
         true
     } catch (e: PackageManager.NameNotFoundException) {
         false
     }
 
+    fun isInstalled(): Boolean = resolvePackage() != null
+
     fun info(): MinecraftInfo {
         val pm = context.packageManager
+        val pkgName = resolvePackage() ?: return MinecraftInfo()
         return try {
             val pkg = if (Build.VERSION.SDK_INT >= 33) {
-                pm.getPackageInfo(PACKAGE, PackageManager.PackageInfoFlags.of(0))
+                pm.getPackageInfo(pkgName, PackageManager.PackageInfoFlags.of(0))
             } else {
                 @Suppress("DEPRECATION")
-                pm.getPackageInfo(PACKAGE, 0)
+                pm.getPackageInfo(pkgName, 0)
             }
-            val launch = pm.getLaunchIntentForPackage(PACKAGE)
+            val launch = pm.getLaunchIntentForPackage(pkgName)
             MinecraftInfo(
+                edition = if (pkgName == PACKAGE) Edition.GLOBAL else Edition.CN,
+                packageName = pkgName,
                 installed = true,
                 versionName = pkg.versionName,
                 versionCode = if (Build.VERSION.SDK_INT >= 28) pkg.longVersionCode else pkg.versionCode.toLong(),
                 lastUpdateTime = pkg.lastUpdateTime,
-                installer = installerOf(pm),
+                installer = installerOf(pm, pkgName),
                 launchable = launch != null
             )
         } catch (e: Exception) {
-            MinecraftInfo(installed = false)
+            MinecraftInfo()
         }
     }
 
-    private fun installerOf(pm: PackageManager): String? = try {
+    private fun installerOf(pm: PackageManager, pkg: String): String? = try {
         if (Build.VERSION.SDK_INT >= 30) {
-            pm.getInstallSourceInfo(PACKAGE).installingPackageName
+            pm.getInstallSourceInfo(pkg).installingPackageName
         } else {
             @Suppress("DEPRECATION")
-            pm.getInstallerPackageName(PACKAGE)
+            pm.getInstallerPackageName(pkg)
         }
     } catch (e: Exception) {
         null
     }
 
     fun launch(): LaunchResult {
-        val pm = context.packageManager
-        val intent = pm.getLaunchIntentForPackage(PACKAGE)
+        val pkgName = resolvePackage() ?: return LaunchResult.NOT_INSTALLED
+        val intent = context.packageManager.getLaunchIntentForPackage(pkgName)
             ?: return LaunchResult.NOT_INSTALLED
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
@@ -90,28 +148,39 @@ class MinecraftManager(private val context: Context) {
         }
     }
 
-    fun openStorePage() {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$PACKAGE"))
+    /**
+     * 应用商店「搜索」而不是直达 Google Play：国内手机默认商店是应用宝/华为/小米等，
+     * market://search 会被系统路由到本机商店；没有商店再退回浏览器看官网。
+     */
+    fun openStoreSearch(keyword: String = "我的世界") {
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=$keyword"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$PACKAGE"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        }
+        if (tryStart(market)) return
+        openWebsite(if (info().edition == Edition.CN) CN_WEBSITE else CN_WEBSITE)
     }
 
-    fun openAppDetails() {
+    /** 保持旧调用点可用：语义已改为「在本机商店搜索我的世界」 */
+    fun openStorePage() = openStoreSearch()
+
+    fun openWebsite(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        tryStart(intent)
+    }
+
+    fun openAppDetails(pkg: String? = null) {
+        val target = pkg ?: resolvePackage() ?: PACKAGE
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", PACKAGE, null)
+            Uri.fromParts("package", target, null)
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            context.startActivity(intent)
-        } catch (_: Exception) {
-        }
+        tryStart(intent)
+    }
+
+    private fun tryStart(intent: Intent): Boolean = try {
+        context.startActivity(intent)
+        true
+    } catch (e: Exception) {
+        false
     }
 
     fun hasUsageAccess(): Boolean {
@@ -134,12 +203,7 @@ class MinecraftManager(private val context: Context) {
     }
 
     fun openUsageAccessSettings() {
-        try {
-            context.startActivity(
-                Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-        } catch (_: Exception) {
-        }
+        tryStart(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     /**
@@ -147,7 +211,7 @@ class MinecraftManager(private val context: Context) {
      * 没有权限时如实返回 UNKNOWN，不猜测。
      */
     fun runningState(windowMillis: Long = 15 * 60 * 1000L): RunningResult {
-        if (!isInstalled()) return RunningResult(RunningState.NOT_RUNNING, "未安装")
+        val pkgName = resolvePackage() ?: return RunningResult(RunningState.NOT_RUNNING, "未安装")
         if (!hasUsageAccess()) return RunningResult(RunningState.UNKNOWN, "未授予使用情况访问权限")
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val end = System.currentTimeMillis()
@@ -156,7 +220,7 @@ class MinecraftManager(private val context: Context) {
         val event = UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.packageName != PACKAGE) continue
+            if (event.packageName != pkgName) continue
             val type = event.eventType
             val resumed = type == UsageEvents.Event.MOVE_TO_FOREGROUND ||
                 (Build.VERSION.SDK_INT >= 29 && type == UsageEvents.Event.ACTIVITY_RESUMED)
@@ -170,10 +234,4 @@ class MinecraftManager(private val context: Context) {
         val detail = if (state == RunningState.RUNNING) "最近前台活动 $fmt" else "上次前台活动 $fmt"
         return RunningResult(state, detail)
     }
-}
-
-sealed class LaunchResult {
-    data object SUCCESS : LaunchResult()
-    data object NOT_INSTALLED : LaunchResult()
-    data object BLOCKED : LaunchResult()
 }
