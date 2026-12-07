@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -132,7 +133,7 @@ fun HomeScreen(container: AppContainer, onNavigate: (String) -> Unit, bottomPadd
                     Column(Modifier.weight(0.44f)) {
                         StatusCard(info, running, hasUsage, container)
                         Spacer(Modifier.height(10.dp))
-                        RiskNote("KL Launcher 是非官方第三方启动器：不提供游戏本体、不修改官方 APK、不绕过正版验证。论坛内容来自苦力怕论坛公开页面，资源安装交给系统与 Minecraft 处理。")
+                        RiskNote("KL Launcher 是非官方第三方启动器，与 Mojang / Microsoft 无关联：不修改官方 APK、不绕过正版验证。游戏安装包由 MCAPKS 等第三方站点提供，能否装、装完怎么用请自行判断；论坛内容来自苦力怕论坛公开页面。")
                         Spacer(Modifier.height(10.dp))
                         Footer()
                         Spacer(Modifier.height(24.dp))
@@ -153,7 +154,7 @@ fun HomeScreen(container: AppContainer, onNavigate: (String) -> Unit, bottomPadd
                 QuickGrid(downloadCount, onNavigate)
                 StatusCard(info, running, hasUsage, container)
                 Spacer(Modifier.height(10.dp))
-                RiskNote("KL Launcher 是非官方第三方启动器：不提供游戏本体、不修改官方 APK、不绕过正版验证。论坛内容来自苦力怕论坛公开页面，资源安装交给系统与 Minecraft 处理。")
+                RiskNote("KL Launcher 是非官方第三方启动器，与 Mojang / Microsoft 无关联：不修改官方 APK、不绕过正版验证。游戏安装包由 MCAPKS 等第三方站点提供，能否装、装完怎么用请自行判断；论坛内容来自苦力怕论坛公开页面。")
                 Spacer(Modifier.height(10.dp))
                 Footer()
                 Spacer(Modifier.height(24.dp))
@@ -296,6 +297,9 @@ private fun QuickGrid(downloadCount: Int, onNavigate: (String) -> Unit) {
     }
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        QuickTile("游戏下载", "基岩版安装包 · MCAPKS", Icons.Filled.ShoppingCart, Color(0xFFFFB74D), Modifier.weight(1f)) {
+            onNavigate("web/" + android.net.Uri.encode("https://mcapks.net/"))
+        }
         QuickTile("设置中心", "主题 / 下载 / 存储", Icons.Filled.Settings, TextSecondary, Modifier.weight(1f)) { onNavigate("settings") }
     }
 }

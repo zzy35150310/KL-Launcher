@@ -77,7 +77,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="sensor"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.KLLauncher">
             <intent-filter>

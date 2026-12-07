@@ -198,6 +198,7 @@ fun AppRoot(container: AppContainer) {
                                     url.contains("thread-") -> "论坛帖子"
                                     url.contains("forum-") -> "论坛版块"
                                     url.contains("mcpedl") -> "MCPEDL 资源页"
+                                    url.contains("mcapks") -> "游戏下载 · MCAPKS"
                                     else -> "论坛网页"
                                 },
                                 onBack = { nav.popBackStack() },
